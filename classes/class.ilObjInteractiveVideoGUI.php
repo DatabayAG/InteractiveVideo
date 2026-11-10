@@ -539,17 +539,17 @@ class ilObjInteractiveVideoGUI extends ilObjectPluginGUI implements ilDesktopIte
             }
 		}
 
-        $this->appendQuestionModalToTemplate($video_tpl);
+        $this->appendQuestionModalToTemplate($video_tpl, $player_id);
 		return $video_tpl;
 	}
 
     /**
      * @throws ilTemplateException
      */
-    protected function appendQuestionModalToTemplate(ilTemplate $video_tpl): void
+    protected function appendQuestionModalToTemplate(ilTemplate $video_tpl, string $player_id): void
     {
         $modal = ilInteractiveVideoModalExtension::getInstance();
-        $modal->setId("ilQuestionModal");
+        $modal->setId('ilQuestionModal_' . $player_id);
         $modal->setType(ilInteractiveVideoModalExtension::TYPE_XL);
         $video_tpl->setVariable("MODAL_QUESTION_OVERLAY", $modal->getHTML());
         $modal = ilInteractiveVideoModalExtension::getInstance();
@@ -2756,7 +2756,7 @@ class ilObjInteractiveVideoGUI extends ilObjectPluginGUI implements ilDesktopIte
 		$video_tpl->setVariable('TXT_INS_CHAPTER', $plugin->txt('insert_chapter'));
 
 		$modal = ilInteractiveVideoModalExtension::getInstance();
-		$modal->setId("ilQuestionModal");
+		$modal->setId('ilQuestionModal_' . $player_id);
 		$modal->setBody('');
 		$video_tpl->setVariable("MODAL_QUESTION_OVERLAY", $modal->getHTML());
 

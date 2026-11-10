@@ -3,13 +3,56 @@ il.InteractiveVideoPlayerFunction = (function (scope) {
 
     let pub = {}, pro = {}, pri = {
         last_current_time: 0,
-        time_refresher: true
+        time_refresher: true,
+        playback_intervals: {}
     };
 
     pri.utils = scope.InteractiveVideoPlayerComments;
 
     pub.getCommentTextFromEditor = function () {
         //return CKEDITOR.instances.comment_text.getData();
+    };
+
+    pub.startPlaybackTicker = function (player_id) {
+        pub.stopPlaybackTicker(player_id);
+        pri.playback_intervals[player_id] = setInterval(function () {
+            pub.playingEventHandler(player_id);
+        }, 500);
+    };
+
+    pub.stopPlaybackTicker = function (player_id) {
+        if (!pri.playback_intervals[player_id]) {
+            return;
+        }
+        clearInterval(pri.playback_intervals[player_id]);
+        pri.playback_intervals[player_id] = null;
+    };
+
+    // HTML5 in Safari emits `seeked` after `playing` and does not emit `playing`
+    // again when playback continues. Keep the ticker running across that seek.
+    pub.bindPlaybackTicker = function (player, player_id) {
+        player.on('play', function () {
+            if (player.playing) {
+                pub.startPlaybackTicker(player_id);
+            }
+        });
+        player.on('playing', function () {
+            pub.startPlaybackTicker(player_id);
+        });
+        player.on('seeked', function () {
+            pub.seekingEventHandler(player_id);
+            if (player.playing) {
+                pub.startPlaybackTicker(player_id);
+            }
+        });
+        player.on('pause', function () {
+            pub.stopPlaybackTicker(player_id);
+            scope.InteractiveVideo.last_time = scope.InteractiveVideoPlayerAbstract.currentTime(player_id);
+        });
+        player.on('ended', function () {
+            pub.stopPlaybackTicker(player_id);
+            scope.InteractiveVideoPlayerAbstract.videoFinished(player_id);
+        });
     };
 
     pub.seekingEventHandler = function (player) {
@@ -38,15 +81,14 @@ il.InteractiveVideoPlayerFunction = (function (scope) {
         }
     };
 
-    pub.playingEventHandler = function (interval, player) {
+    pub.playingEventHandler = function (player_id) {
         let cueTime, stop_video, i, j;
-        let player_id = pub.getPlayerIdFromPlayerObject(player);
         let current_time = scope.InteractiveVideoPlayerAbstract.currentTime(player_id);
         let duration = scope.InteractiveVideoPlayerAbstract.duration(player_id);
-        let player_data = pub.getPlayerDataObjectByPlayer(player);
+        let player_data = pub.getPlayerDataObjectByPlayer(player_id);
 
         if (current_time >= duration) {
-            clearInterval(interval);
+            pub.stopPlaybackTicker(player_id);
             return;
         }
 
@@ -62,7 +104,7 @@ il.InteractiveVideoPlayerFunction = (function (scope) {
                     if (player_data.last_stopPoint <= cueTime) {
                         for (i = 0; i < Object.keys(player_data.comments).length; i++) {
                             if (parseInt(player_data.comments[i].comment_time, 10) === cueTime && player_data.last_stop_id !== j) {
-                                stop_video = pro.commentsObjectActions(i, current_time, player);
+                                stop_video = pro.commentsObjectActions(i, current_time, player_id);
                             }
                             if (stop_video === 1) {
                                 player_data.last_stop_id = j;
@@ -331,11 +373,11 @@ il.InteractiveVideoPlayerFunction = (function (scope) {
 				'</div>';
 			$('.question_center').append($(best_solution_element))
 			if(! document.getElementById('reflection_solution')) {
-				$('#question_reflection_buttons_bellow_form').append(reflection_solution)
+				$('#' + il.InteractiveVideoQuestionViewer.questionModalId(player_id) + ' #question_reflection_buttons_bellow_form').append(reflection_solution)
 				pro.registerReflectionBestSolutionListener(comment_id, player_id);
 			}
 		} else {
-			$('#ilQuestionModal').modal('hide');
+			$('#' + il.InteractiveVideoQuestionViewer.questionModalId(player_id)).modal('hide');
 			pub.refreshMathJaxView();
 		}
 	};
@@ -565,17 +607,24 @@ il.InteractiveVideoPlayerFunction = (function (scope) {
     };
 
     pub.finishAndReturnToReferencePoint = function () {
-        let modal = $('.modal-body');
+        let modal_element = document.querySelector('[id^="ilQuestionModal"]');
+        if (!modal_element) {
+            return;
+        }
+        if (modal_element.parentElement !== document.body) {
+            document.body.appendChild(modal_element);
+        }
+        let modal = $(modal_element).find('.modal-body');
         modal.html('');
-        $('.modal-title').html();
+        $(modal_element).find('.modal-title').empty();
         modal.append($('.back_to_title').html());
         modal.show();
-        $('#ilQuestionModal').modal('show');
-        pro.addCancelAction();
+        $(modal_element).modal('show');
+        pro.addCancelAction(modal_element);
     };
 
-    pro.addCancelAction = function () {
-        let question_modal = $('#ilQuestionModal');
+    pro.addCancelAction = function (modal_element) {
+        let question_modal = $(modal_element);
 
         question_modal.find('.back_link_cancel').on('click', function (event) {
             event.preventDefault();

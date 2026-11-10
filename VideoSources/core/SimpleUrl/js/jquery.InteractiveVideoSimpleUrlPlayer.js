@@ -9,8 +9,7 @@ il.InteractiveVideoSimplePlayer = (function (scope) {
 			if (value.hasOwnProperty("player_type") && value.player_type === "surl") {
 				il.InteractiveVideoPlayerFunction.appendInteractionEvents(player_id);
 				var player   = null,
-					seekTime = 0,
-					interval = null;
+					seekTime = 0;
 				il.InteractiveVideo.last_stopPoint = -1;
 
 				il.InteractiveVideoSubtitle.initializeSubtitleTracks(player_id);
@@ -39,22 +38,7 @@ il.InteractiveVideoSimplePlayer = (function (scope) {
 					il.InteractiveVideo[player_id].player.on('play', event => {
 						il.InteractiveVideoPlayerAbstract.play(player_id);
 					});
-					il.InteractiveVideo[player_id].player.on('seeked', event => {
-						clearInterval(interval);
-						il.InteractiveVideoPlayerFunction.seekingEventHandler(player_id);
-					});
-					il.InteractiveVideo[player_id].player.on('pause', event => {
-						clearInterval(interval);
-						il.InteractiveVideo.last_time = il.InteractiveVideoPlayerAbstract.currentTime(player_id);
-					});
-					il.InteractiveVideo[player_id].player.on('ended', event => {
-						il.InteractiveVideoPlayerAbstract.videoFinished(player_id);
-					});
-					il.InteractiveVideo[player_id].player.on('playing', event => {
-						interval = setInterval(function () {
-							il.InteractiveVideoPlayerFunction.playingEventHandler(interval, player_id);
-						}, 500);
-					});
+					il.InteractiveVideoPlayerFunction.bindPlaybackTicker(player, player_id);
 				});
 
 			}
