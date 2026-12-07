@@ -32,6 +32,12 @@ class ilObjInteractiveVideoAccess extends ilObjectPluginAccess implements ilCond
 		{
 			case 'read':
 			case 'visible':
+				// Member view only swaps roles inside its container. An embedded
+				// video outside that container would still use the admin's own
+				// read right and look available to members.
+				if (self::isOutsideActiveMemberView($ref_id, (int) $user_id)) {
+					return false;
+				}
 				if(
 					!ilObjInteractiveVideoAccess::checkOnline($obj_id) &&
 					!$ilAccess->checkAccessOfUser($user_id, 'write', '', $ref_id)
@@ -45,9 +51,22 @@ class ilObjInteractiveVideoAccess extends ilObjectPluginAccess implements ilCond
 		return true;
 	}
 
-	/**
-	 * @param $a_id
-	 */
+	protected static function isOutsideActiveMemberView(int $ref_id, int $user_id): bool
+	{
+		global $ilUser;
+
+		if ($user_id !== (int) $ilUser->getId()) {
+			return false;
+		}
+
+		$member_view = ilMemberViewSettings::getInstance();
+		if (!$member_view->isActive()) {
+			return false;
+		}
+
+		return !$member_view->isActiveForRefId($ref_id);
+	}
+
 	public static function checkOnline($a_id): bool
 	{
         global $ilDB;

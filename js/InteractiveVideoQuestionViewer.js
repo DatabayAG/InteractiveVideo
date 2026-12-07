@@ -26,15 +26,45 @@ il.InteractiveVideoQuestionViewer = (function (scope) {
 
 	pub.QuestionObject = {};
 
+	pub.questionModalId = function (player_id) {
+		if (player_id && document.getElementById('ilQuestionModal_' + player_id)) {
+			return 'ilQuestionModal_' + player_id;
+		}
+		return 'ilQuestionModal';
+	};
+
+	// Accordions hide panel content with display:none. A modal inside that
+	// panel stays invisible, and duplicate ids make every video use the first modal.
+	pro.prepareQuestionModal = function (player_id) {
+		let modal_id = pub.questionModalId(player_id);
+		let selector = '#' + modal_id;
+		pri.ids.modal = selector;
+		pri.ids.question_form = selector + ' #question_form';
+		pri.ids.close_form = selector + ' #close_form';
+		pri.ids.send_form = selector + ' #sendForm';
+		pri.ids.question_btns_below_form = selector + ' #question_buttons_bellow_form';
+		pri.ids.reflection_question_btns_below_form = selector + ' #question_reflection_buttons_bellow_form';
+		pri.classes.modal_body = selector + ' .modal-body';
+		pri.classes.modal_title = selector + ' .modal-title';
+		pri.classes.modal_feedback = selector + ' .modal_feedback';
+		pri.classes.modal_content = selector + ' .modal-content';
+		let modal = document.getElementById(modal_id);
+		if (modal && modal.parentElement !== document.body) {
+			document.body.appendChild(modal);
+		}
+		return modal;
+	};
+
 	pro.cleanModal = function() {
-		$('.modal-title').html('');
-		$('.modal-body').html('');
-		$('#question_buttons_bellow_form').remove();
-		$('.modal_feedback').remove();
+		$(pri.classes.modal_title).html('');
+		$(pri.classes.modal_body).html('');
+		$(pri.ids.modal + ' #question_buttons_bellow_form').remove();
+		$(pri.ids.modal + ' .modal_feedback').remove();
 	}
 
 	pub.getQuestionPerAjax = function (comment_id, player, show_previous_answer) {
-
+		let player_id = il.InteractiveVideoPlayerFunction.getPlayerIdFromPlayerObject(player);
+		pro.prepareQuestionModal(player_id);
 		pro.cleanModal();
 
 		if(pro.isQuestionLockEnabled() && $(pri.ids.modal).css('display') === 'none') {
@@ -58,11 +88,11 @@ il.InteractiveVideoQuestionViewer = (function (scope) {
 
 	pub.toggleCloseButtons = function(show) {
 		if (show) {
-			$(pri.ids.modal + ' ' + pri.ids.close_form).hide();
-			$(pri.ids.modal + ' ' + pri.classes.modal_close).hide();
+			$(pri.ids.close_form).hide();
+			$(pri.ids.modal).find(pri.classes.modal_close).hide();
 		} else {
-			$(pri.ids.modal + ' ' + pri.ids.close_form).show();
-			$(pri.ids.modal + ' ' + pri.classes.modal_close).show();
+			$(pri.ids.close_form).show();
+			$(pri.ids.modal).find(pri.classes.modal_close).show();
 		}
 	};
 
@@ -130,7 +160,7 @@ il.InteractiveVideoQuestionViewer = (function (scope) {
 
 	pro.addAnswerPossibilities = function(input_type) {
 		let html = '';
-		$('#question_buttons_bellow_form').remove()
+		$(pri.ids.question_btns_below_form).remove();
 		html = '<div class="question_flex_div"><form id="question_form">';
 		$.each(pub.QuestionObject.answers, function (l, value) {
 			html += pro.buildAnswerInputElement(input_type, value);
@@ -168,7 +198,7 @@ il.InteractiveVideoQuestionViewer = (function (scope) {
 		}
 		let question_form = $(pri.ids.reflection_question_btns_below_form);
 		question_form.append(pro.createButtonButtons('close_form', language.close_text, 'question_action_btn', 'button'));
-		$('#question_reflection_buttons_bellow_form').prepend($(pri.ids.close_form));
+		$(pri.ids.reflection_question_btns_below_form).prepend($(pri.ids.close_form));
 
 		pro.appendCloseButtonListener(player_id);
 		$.ajax({
@@ -191,8 +221,8 @@ il.InteractiveVideoQuestionViewer = (function (scope) {
 		let html = '<div id="question_reflection_buttons_bellow_form"></div>';
 		$(pri.classes.modal_body).append(html);
 
-		$('#question_reflection_buttons_bellow_form').prepend(pro.createButtonButtons('submit_comment_form_' + player_id, language.save, 'submit_comment_form'));
-		$('#question_reflection_buttons_bellow_form').prepend($(pri.ids.close_form));
+		$(pri.ids.reflection_question_btns_below_form).prepend(pro.createButtonButtons('submit_comment_form_' + player_id, language.save, 'submit_comment_form'));
+		$(pri.ids.reflection_question_btns_below_form).prepend($(pri.ids.close_form));
 		footer.prepend('<input type="checkbox" name="is_private_modal" value="1" id="is_private_modal_' + player_id + '"/> ' + language.private_text);
 		feedback.prepend('<textarea id="'+comment_id+'">' + pub.QuestionObject.reply_to_txt + '</textarea>');
 		if(pub.QuestionObject.reply_to_private == '1')
@@ -215,14 +245,14 @@ il.InteractiveVideoQuestionViewer = (function (scope) {
 	};
 
 	pro.addFeedbackDiv = function() {
-		$('.modal_feedback').remove()
+		$(pri.ids.modal + ' .modal_feedback').remove();
 		$(pri.ids.question_btns_below_form).before('<div class="modal_feedback"></div>');
 		$('.question_flex_div').prepend($('<div class="best_solution_dummy_block"></div>'))
 	};
 
 	pro.addButtons = function(comment_id, player, type) {
 		let question_form = $(pri.ids.question_btns_below_form);
-		$('.question_action_btn').remove()
+		$(pri.ids.modal).find('.question_action_btn').remove();
 		let language = scope.InteractiveVideo.lang;
 
 		question_form.append(pro.createButtonButtons('close_form', language.close_text, 'question_action_btn', 'button'));
@@ -234,7 +264,7 @@ il.InteractiveVideoQuestionViewer = (function (scope) {
 		let modal = $(pri.classes.modal_feedback);
 		let language = scope.InteractiveVideo.lang;
 		let player_id = scope.InteractiveVideoPlayerFunction.getPlayerIdFromPlayerObject(player);
-		$(pri.classes.modal_content).append($('#question_buttons_bellow_form'))
+		$(pri.classes.modal_content).append($(pri.ids.question_btns_below_form));
 		modal.html('');
 		pro.showResponseFrequency(feedback.response_frequency);
 		modal.html(feedback.html);
@@ -254,7 +284,7 @@ il.InteractiveVideoQuestionViewer = (function (scope) {
 		}
 
 		$('.iv_best_solution_value').html(feedback.best_solution);
-		$('#question_buttons_bellow_form').append($('#show_best_solution'))
+		$(pri.ids.question_btns_below_form).append($(pri.ids.modal).find('#show_best_solution'));
 		$('#show_best_solution').val(il.InteractiveVideo["lang"].show_best_solution);
 		$('#show_best_solution').hide();
 		if(feedback.correct != true) {
@@ -263,9 +293,9 @@ il.InteractiveVideoQuestionViewer = (function (scope) {
 			$('#show_best_solution').on('click', function () {
 				$('.iv_best_solution_hidden').removeClass('iv_best_solution_hidden');
 				pro.sortAppendBestSolution();
-				$('#sendForm').remove()
-				$('#question_form input[name="answer[]"]').prop( "disabled", true )
-				$('#close_form').prop( "disabled", false )
+				$(pri.ids.send_form).remove();
+				$(pri.ids.question_form + ' input[name="answer[]"]').prop("disabled", true);
+				$(pri.ids.close_form).prop("disabled", false);
 				pro.showBestSolutionIsClicked(comment_id, player)
 			});
 		}
@@ -275,7 +305,7 @@ il.InteractiveVideoQuestionViewer = (function (scope) {
 	pro.showBestSolutionIsClicked = function(comment_id, player) {
 		$('#show_best_solution').prop("disabled", true)
 		if(pub.QuestionObject.limit_attempts === 0){
-			$('#question_buttons_bellow_form').append(pro.createButtonButtons('repeat_question', scope.InteractiveVideo.lang.repeat, 'question_repeat_btn', 'submit'))
+			$(pri.ids.question_btns_below_form).append(pro.createButtonButtons('repeat_question', scope.InteractiveVideo.lang.repeat, 'question_repeat_btn', 'submit'));
 			$('.question_repeat_btn').off('click');
 			$('.question_repeat_btn').on('click', function () {
 				let time = parseInt(pub.QuestionObject.time, 10);
@@ -392,8 +422,8 @@ il.InteractiveVideoQuestionViewer = (function (scope) {
 		let limit_attempts = il.InteractiveVideoQuestionViewer.QuestionObject.limit_attempts;
 
 		if(limit_attempts === '1' || limit_attempts === 1) {
-			$("#ilQuestionModal #sendForm").attr("disabled", true);
-			$('#question_form input[name="answer[]"]').prop( "disabled", true )
+			$(pri.ids.modal + " #sendForm").attr("disabled", true);
+			$(pri.ids.question_form + ' input[name="answer[]"]').prop("disabled", true);
 			//$('#close_form').prop('disabled', false);
 		}
 
@@ -453,8 +483,8 @@ il.InteractiveVideoQuestionViewer = (function (scope) {
 			myModal = new bootstrap.Modal(modalElement, config);
 		}
 		myModal.show();
-    $('.modal-header .close').on('click', function () {
-      $('#ilQuestionModal').modal('hide');
+    $(pri.ids.modal + ' .modal-header .close').on('click', function () {
+      $(pri.ids.modal).modal('hide');
       il.InteractiveVideoPlayerAbstract.resumeVideo();
     });
 
