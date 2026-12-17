@@ -50,6 +50,7 @@ class ilInteractiveVideoDbUpdater extends ilPluginDBUpdate
 	{
 		global $DIC;
 
+        $this->client_ini = null;
         $this->tpl = $DIC->ui()->mainTemplate();
 		$this->db = $DIC->database();
         $component_repository = $DIC["component.repository"];
@@ -162,6 +163,7 @@ class ilInteractiveVideoDbUpdater extends ilPluginDBUpdate
 			$this->current_file		= $file;
             $folder = dirname($file, 2) . '/';
             $this->plugin_id = $this->getPluginId($folder);
+            $this->current_version = $this->getCurrentVersion();
             $this->getFileForStep($this->current_version + 1);
 			$this->readDBUpdateFile();
 			$this->readFileVersion();
@@ -172,7 +174,7 @@ class ilInteractiveVideoDbUpdater extends ilPluginDBUpdate
 			}
 			else
 			{
-				$error .= $return_value;
+				$error .= ($this->updateMsg ?? $this->error ?? (string) $return_value);
 				if($overall_success)
 				{
 					$overall_success = false;
@@ -283,7 +285,7 @@ class ilInteractiveVideoDbUpdater extends ilPluginDBUpdate
         $this->initGlobalsRequiredForUpdateSteps($ilCtrlStructureReader, $ilDB);
 
         $file_version = $this->file_version;
-        $current_version = $this->current_version;
+        $current_version = $this->getCurrentVersion();
 
         $this->updateMsg = 'no_changes';
         if ($current_version < $file_version) {
