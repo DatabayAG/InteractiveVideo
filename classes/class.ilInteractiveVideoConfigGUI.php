@@ -280,10 +280,14 @@ class ilInteractiveVideoConfigGUI extends ilPluginConfigGUI
 		$min_selected = false;
 		foreach($form->getItems() as $key => $value)
 		{
+            if ($value instanceof ilFormSectionHeaderGUI) {
+                continue;
+            }
+
 			if($value->getPostVar() != 'path_mapping')
 			{
 				$class = ilInteractiveVideoPlugin::stripSlashesWrapping($value->getPostVar());
-				$setting = (int) $_POST[$class];
+				$setting = (int) ($_POST[$class] ?? 0);
 				$settings[$class] = $setting;
 				if($setting == 1)
 				{
