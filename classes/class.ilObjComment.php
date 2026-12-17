@@ -74,7 +74,6 @@ class ilObjComment
 		}
 		$next_id = $this->db->nextId('rep_robj_xvid_comments');
 		$this->setCommentId($next_id);
-        $this->setMarker('');
         $this->db->insert('rep_robj_xvid_comments',
 			[
                 'comment_id'     	=> ['integer', $next_id],
@@ -90,7 +89,7 @@ class ilObjComment
                 'is_private'		=> ['integer', $this->getIsPrivate()],
                 'is_table_of_content'=> ['integer', $this->getIsTableOfContent()],
                 'is_reply_to'		=> ['integer', $this->getIsReplyTo()],
-                'marker'			=> ['text', $this->getMarker()]
+                'marker'			=> ['text', $this->getMarker() ?? '']
             ]);
 		if($return_next_id)
 		{
@@ -130,7 +129,7 @@ class ilObjComment
                 'is_private'		=> ['integer', $this->getIsPrivate()],
                 'is_table_of_content'=> ['integer', $this->getIsTableOfContent()],
                 'is_reply_to'		=> ['integer', $this->getIsReplyTo()],
-                'marker'			=> ['text', $this->getMarker()]
+                'marker'			=> ['text', $this->getMarker() ?? '']
             ],
 			[
 				'comment_id' => ['integer', $this->getCommentId()]
@@ -230,7 +229,7 @@ class ilObjComment
 			$temp['is_private'] 		= $row['is_private'];
 			$temp['is_table_of_content'] = $row['is_table_of_content'];
 			$temp['is_reply_to'] 		= $row['is_reply_to'];
-			$temp['marker'] 			= $row['marker'];
+			$temp['marker'] 			= xvidUtils::secureSvg((string) $row['marker']);
 			$temp['replies']			= [];
 
 			$temp['is_overlay'] = "1";
@@ -576,6 +575,6 @@ class ilObjComment
 
 	public function setMarker(string $marker): void
 	{
-		$this->marker = $marker;
+		$this->marker = xvidUtils::secureSvg($marker);
 	}
 }

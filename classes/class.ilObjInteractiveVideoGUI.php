@@ -1971,13 +1971,16 @@ class ilObjInteractiveVideoGUI extends ilObjectPluginGUI implements ilDesktopIte
         } else {
             $marker = '';
         }
-        if($marker > 0)
+        if(trim($marker) !== '' && $this->isMarkerInputAllowed())
         {
             $marker_clean = $this->cleanMarker($marker);
-            $comment->setMarker($marker_clean);
-            if($comment->getCommentTimeEnd() == 0)
+            if($marker_clean !== '')
             {
-                $comment->setCommentTimeEnd($comment->getCommentTime() + 3 );
+                $comment->setMarker($marker_clean);
+                if($comment->getCommentTimeEnd() == 0)
+                {
+                    $comment->setCommentTimeEnd($comment->getCommentTime() + 3 );
+                }
             }
         }
 		$comment->create();
@@ -1985,16 +1988,27 @@ class ilObjInteractiveVideoGUI extends ilObjectPluginGUI implements ilDesktopIte
 	}
 
     /**
-     * @param $marker
-     * @return string|string[]
+     * Markers may only be stored if the marker feature is active and the current user may use it:
+     * users with write permission (tutors) always, other users only if marker_for_students is set.
+     * Same rule as the display of the marker editor.
+     */
+    private function isMarkerInputAllowed(): bool
+    {
+        if(!$this->object->isMarkerActive()) {
+            return false;
+        }
+        if($this->object->getMarkerForStudents() == 1) {
+            return true;
+        }
+        return $this->access->checkAccess('write', '', $this->object->getRefId());
+    }
+
+    /**
+     * Returns the sanitized marker as "<svg>...</svg>" or '' if it contains no allowed markup.
      */
     protected function cleanMarker(string $marker): string
     {
-        $marker = '<svg>'.trim($marker).'</svg>';
-        $marker = xvidUtils::secureSvg($marker);
-        $marker = preg_replace( "/\r|\n|\t|<svg>|<\/svg>/", "", $marker );
-        $marker = '<svg>'.trim($marker).'</svg>';
-        return $marker;
+        return (string) preg_replace("/\r|\n|\t/", "", xvidUtils::secureSvg($marker));
     }
 
     /**
@@ -2623,7 +2637,9 @@ class ilObjInteractiveVideoGUI extends ilObjectPluginGUI implements ilDesktopIte
 			$this->objComment->setInteractive(0);
 			$this->objComment->setIsPrivate((int)$form->getInput('is_private'));
             $this->objComment->setIsTableOfContent((int)$form->getInput('is_table_of_content'));
-            $this->objComment->setMarker($form->getInput('fake_marker'));
+            if($this->isMarkerInputAllowed()) {
+                $this->objComment->setMarker((string) $form->getInput('fake_marker'));
+            }
 
 			$this->objComment->setCommentTime($start_time);
 			$this->objComment->setCommentTimeEnd($end_time);
@@ -2839,7 +2855,7 @@ class ilObjInteractiveVideoGUI extends ilObjectPluginGUI implements ilDesktopIte
 
 			$this->objComment->setIsTutor($is_tutor);
             $fake_marker	= $form->getInput('fake_marker');
-            if(strlen($fake_marker) > 0)
+            if(strlen($fake_marker) > 0 && $this->isMarkerInputAllowed())
             {
                 $this->objComment->setMarker($fake_marker);
                 if( $this->objComment->getCommentTimeEnd() == 0)
@@ -3014,7 +3030,7 @@ class ilObjInteractiveVideoGUI extends ilObjectPluginGUI implements ilDesktopIte
 		$values['is_private']		= $comment_data['is_private'];
 		$values['is_reply_to']      = $comment_data['is_table_of_content'];
 		$values['is_table_of_content'] = $comment_data['is_table_of_content'];
-		$values['fake_marker']      = strip_tags($comment_data['marker'], ['rect', 'ellipse', 'path', 'line', 'text']);
+		$values['fake_marker']      = strip_tags(xvidUtils::getSanitizedMarkerContent((string) $comment_data['marker']), ['rect', 'ellipse', 'path', 'line', 'text']);
 
 		return $values;
 	}

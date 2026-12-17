@@ -643,7 +643,7 @@ class ilObjInteractiveVideo extends ilObjectPlugin implements ilLPStatusPluginIn
             $table_data[$counter]['is_interactive']		= $is_interactive;
              //$table_data[$counter]['compulsory']      = $is_compulsory
             $table_data[$counter]['type']               = $type;
-			$table_data[$counter]['marker']             = $row['marker'];
+			$table_data[$counter]['marker']             = xvidUtils::secureSvg((string) $row['marker']);
             $reply = $row['is_reply_to'];
             $reply_to_txt = xvidUtils::yesNoString(0);
             if($reply > 0) {

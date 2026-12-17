@@ -1,3 +1,6 @@
+## Changes in version 3.11.13
+1. SVG markers are sanitized with an allowlist of elements and attributes. `xvidUtils::secureSvg()` no longer depends on a file path or an external sanitizer library and returns an empty string if the markup is not allowed.
+
 ## Changes in version 3.11.10
 1. Scored single and multiple choice questions can only be saved after a correct answer is marked. The warning dialog no longer offers saving without that change.
 
